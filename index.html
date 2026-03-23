@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram Audit | Гумен Елена</title>
+    <!-- Подключаем Three.js для 3D эффектов -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        :root {
+            --primary: #a855f7; /* Основной фиолетовый */
+            --primary-light: #d946ef;
+            --tg-blue: #24A1DE;
+            --bg-dark: #0a0510; /* Глубокий темно-фиолетовый фон */
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --text-main: #ffffff;
+            --text-dim: rgba(255, 255, 255, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* 3D Canvas Background */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header & Logos */
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 1s ease-out;
+        }
+
+        .logo-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .logo-item {
+            filter: drop-shadow(0 0 15px rgba(168, 85, 247, 0.5));
+            transition: transform 0.3s ease;
+        }
+
+        h1 {
+            font-size: 32px;
+            margin: 0;
+            background: linear-gradient(90deg, #fff, var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .brand-text {
+            color: var(--text-main);
+            font-weight: 300;
+            font-size: 18px;
+            letter-spacing: 1px;
+            margin-top: 10px;
+            opacity: 0.9;
+        }
+
+        /* Sticky Progress Area */
+        .progress-box {
+            position: sticky;
+            top: 20px;
+            z-index: 100;
+            background: rgba(15, 10, 25, 0.85);
+            backdrop-filter: blur(15px);
+            padding: 15px 20px;
+            border-radius: 20px;
+            border: 1px solid rgba(168, 85, 247, 0.2);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+            margin-bottom: 40px;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        #progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-light));
+            box-shadow: 0 0 15px var(--primary);
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* Diagnostic Blocks */
+        .block {
+            background: var(--card-bg);
+            backdrop-filter: blur(5px);
+            border-radius: 24px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .block:hover {
+            border-color: var(--primary);
+            transform: translateY(-5px);
+            background: rgba(168, 85, 247, 0.05);
+        }
+
+        .block h2 {
+            font-size: 20px;
+            margin: 0 0 25px 0;
+            color: var(--primary-light);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .item {
+            margin-bottom: 25px;
+        }
+
+        .item:last-child { margin-bottom: 0; }
+
+        .item-text {
+            font-size: 16px;
+            margin-bottom: 12px;
+            display: block;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .score-btn {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-dim);
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+
+        .score-btn:hover {
+            border-color: var(--primary);
+            background: rgba(168, 85, 247, 0.1);
+        }
+
+        .score-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.4);
+            transform: scale(1.05);
+        }
+
+        /* Action Buttons */
+        .main-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: #fff;
+            border: none;
+            border-radius: 18px;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 10px 40px rgba(168, 85, 247, 0.3);
+            margin: 40px 0;
+            transition: all 0.3s ease;
+        }
+
+        .main-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 50px rgba(168, 85, 247, 0.5);
+        }
+
+        /* Results Display */
+        #result-section {
+            display: none;
+            padding: 40px;
+            background: rgba(10, 5, 20, 0.9);
+            border: 2px solid var(--primary);
+            border-radius: 30px;
+            text-align: center;
+            backdrop-filter: blur(20px);
+            animation: zoomIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes zoomIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .total-score {
+            font-size: 64px;
+            font-weight: 900;
+            margin: 10px 0;
+            text-shadow: 0 0 30px var(--primary);
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 10px 24px;
+            border-radius: 50px;
+            font-weight: 900;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            font-size: 16px;
+        }
+
+        .recommendation-box {
+            text-align: left;
+            background: rgba(255,255,255,0.05);
+            padding: 25px;
+            border-radius: 20px;
+            margin: 30px 0;
+            font-size: 15px;
+            line-height: 1.6;
+            border-left: 5px solid var(--primary);
+        }
+
+        .copy-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid var(--text-dim);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: #fff;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: bold;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 10px 30px rgba(168, 85, 247, 0.4);
+        }
+
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 480px) {
+            h1 { font-size: 24px; }
+            .brand-text { font-size: 14px; }
+            .block { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 3D Background Particles -->
+<canvas id="three-canvas"></canvas>
+
+<div class="container">
+    <header>
+        <div class="logo-wrapper">
+            <svg class="logo-item" width="60" height="60" viewBox="0 0 240 240">
+                <circle cx="120" cy="120" r="120" fill="#24A1DE"/>
+                <path fill="#FFF" d="M175 74c-2 0-4 1-6 2L61 118c-5 2-5 5-1 7l30 9 69-43c3-2 6-1 4 1l-56 50-2 27c2 0 4-1 5-2l13-12 28 20c5 3 9 1 10-5l19-91c2-7-2-10-7-9z"/>
+            </svg>
+        </div>
+        <h1>Диагностика Канала</h1>
+        <div class="brand-text">Гумен Елена — эксперт в сфере недвижимости</div>
+    </header>
+
+    <div class="progress-box">
+        <div class="progress-bar-bg">
+            <div id="progress-fill"></div>
+        </div>
+        <div class="progress-info">
+            <span id="p-label">Прогресс: 0%</span>
+            <span id="p-count">Аудит: 0 / 68</span>
+        </div>
+    </div>
+
+    <div id="form-container"></div>
+
+    <button class="main-btn" onclick="runCalculation()">Рассчитать результат</button>
+
+    <div id="result-section">
+        <div id="badge" class="status-badge"></div>
+        <div class="total-score" id="final-score">0 / 136</div>
+        <div id="rec-box" class="recommendation-box"></div>
+        <button class="copy-btn" onclick="copyReport()">Скопировать отчет</button>
+    </div>
+</div>
+
+<div id="toast-msg" class="toast">Отчет скопирован!</div>
+
+<script>
+// --- THREE.JS BACKGROUND ---
+const canvas = document.querySelector('#three-canvas');
+const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true});
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+
+let particles;
+
+function initThree() {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(window.devicePixelRatio);
+
+    const geo = new THREE.BufferGeometry();
+    const count = 1200;
+    const pos = new Float32Array(count * 3);
+    
+    for(let i=0; i<count*3; i++) {
+        pos[i] = (Math.random() - 0.5) * 15;
+    }
+    
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+        size: 0.035,
+        color: 0xa855f7, // Фиолетовые частицы
+        transparent: true,
+        opacity: 0.4,
+        blending: THREE.AdditiveBlending
+    });
+    
+    particles = new THREE.Points(geo, mat);
+    scene.add(particles);
+    camera.position.z = 5;
+}
+
+function animateThree() {
+    requestAnimationFrame(animateThree);
+    particles.rotation.y += 0.0008;
+    if(mouseX) {
+        particles.rotation.y += (mouseX * 0.0003);
+        particles.rotation.x += (mouseY * 0.0003);
+    }
+    renderer.render(scene, camera);
+}
+
+let mouseX = 0, mouseY = 0;
+window.addEventListener('mousemove', (e) => {
+    mouseX = (e.clientX - window.innerWidth/2) / 200;
+    mouseY = (e.clientY - window.innerHeight/2) / 200;
+});
+
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+initThree();
+animateThree();
+
+// --- DIAGNOSTIC LOGIC ---
+const config = [
+    {title: "🎯 Позиционирование", items: ["Понятно за 3 секунды, чем ты занимаешься", "Есть узкая специализация", "Видно, кому конкретно ты помогаешь", "Есть четкое отличие от конкурентов", "В канале считывается глубокий смысл"]},
+    {title: "🏷️ Название", items: ["Не банальное / Авторское", "Отражает позиционирование", "Легко запоминается", "Легко читается и пишется", "Вызывает мгновенный интерес"]},
+    {title: "📝 BIO (Описание)", items: ["До 200 символов (не обрезано)", "Понятно чем полезен канал", "Указана твердая выгода для подписки", "Есть триггер доверия (цифры/регалии)", "Есть крючок для перехода в закреп"]},
+    {title: "📞 Контакты", items: ["Есть прямая ссылка на личку", "Указаны дополнительные контакты", "Понятно, по каким вопросам писать", "Есть призыв к действию (CTA)", "Контакты легко найти в один клик"]},
+    {title: "📌 Закреп (Воронка)", items: ["Есть пост-закреп / Навигация", "Заголовок бьет в боль целевой аудитории", "Кратко раскрыто 'кто ты'", "Дана конкретная польза прямо в посте", "Закрыты основные страхи/возражения", "Приведены пруфы / кейсы", "Есть призыв к следующему шагу"]},
+    {title: "🎁 Лид-магнит", items: ["Есть бесплатный продукт за подписку", "Результат продукта понятен сразу", "Есть веская причина написать в ЛС", "Продукт упакован в оффер", "Решает одну острую боль клиента"]},
+    {title: "🌪️ Воронка", items: ["Простроен путь клиента от подписки", "В постах есть ссылки на другие части воронки", "Понятен следующий шаг после чтения", "Есть регулярные призывы к действию", "Есть контентные продающие посты"]},
+    {title: "🗺️ Навигация", items: ["Есть ссылки на ключевые посты", "Есть точка входа для новичка", "Есть база знаний / рубрикатор", "Структура канала интуитивно понятна", "Понятно, что смотреть в первую очередь"]},
+    {title: "✍️ Контент", items: ["Регулярный постинг (без дыр)", "Есть разделение на рубрики", "Видна экспертность автора", "Проявлена личность (мнения/жизнь)", "Есть вовлекающие интерактивы", "Контент не состоит только из продаж"]},
+    {title: "💡 Смыслы", items: ["Автор выступает как проводник", "Используется сторителлинг", "Транслируются боли аудитории", "Идет работа со страхами клиентов", "В канале создано ощущение безопасности"]},
+    {title: "📊 Доказательства", items: ["Кейсы клиентов / Результаты", "Отзывы (скриншоты/видео)", "Твердые цифры (доходы/охваты)", "Разборы ошибок или ситуаций", "Демонстрация процесса работы (бекстейдж)"]},
+    {title: "💬 Вовлечение", items: ["Автор задает вопросы аудитории", "Под постами есть реакции", "В комментариях идет живой диалог", "Люди активно отвечают на призывы", "Канал ощущается живым комьюнити"]},
+    {title: "🖼️ Упаковка", items: ["Профессиональная аватарка", "Единый визуальный стиль", "Текст легко читается (абзацы/списки)", "Стиль общения соответствует нише", "Структура постов не перегружена"]}
+];
+
+const answers = {};
+const totalCheckpoints = config.reduce((acc, c) => acc + c.items.length, 0);
+
+function renderUI() {
+    const root = document.getElementById('form-container');
+    let html = '';
+
+    config.forEach((block, bIdx) => {
+        html += `<div class="block">
+            <h2>${block.title}</h2>`;
+        block.items.forEach((item, iIdx) => {
+            const id = `${bIdx}_${iIdx}`;
+            html += `
+                <div class="item">
+                    <span class="item-text">${item}</span>
+                    <div class="btn-group">
+                        <button class="score-btn" onclick="updateVal('${id}', 0, this)">0</button>
+                        <button class="score-btn" onclick="updateVal('${id}', 1, this)">1</button>
+                        <button class="score-btn" onclick="updateVal('${id}', 2, this)">2</button>
+                    </div>
+                </div>
+            `;
+        });
+        html += `</div>`;
+    });
+    root.innerHTML = html;
+}
+
+function updateVal(id, val, btn) {
+    const parent = btn.parentElement;
+    parent.querySelectorAll('.score-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    answers[id] = val;
+    
+    const answeredCount = Object.keys(answers).length;
+    const percent = Math.round((answeredCount / totalCheckpoints) * 100);
+    document.getElementById('progress-fill').style.width = percent + '%';
+    document.getElementById('p-label').innerText = `Прогресс: ${percent}%`;
+    document.getElementById('p-count').innerText = `Аудит: ${answeredCount} / ${totalCheckpoints}`;
+}
+
+function runCalculation() {
+    const answered = Object.keys(answers).length;
+    if(answered < totalCheckpoints) {
+        showToast(`Нужно заполнить все пункты (${answered} из ${totalCheckpoints})`);
+        return;
+    }
+
+    let score = 0;
+    for(let key in answers) score += answers[key];
+
+    const results = document.getElementById('result-section');
+    const badge = document.getElementById('badge');
+    const scoreText = document.getElementById('final-score');
+    const recText = document.getElementById('rec-box');
+
+    results.style.display = 'block';
+    scoreText.innerText = `${score} / 136`;
+
+    let data = { text: "", color: "#fff", bg: "" };
+    if(score <= 50) {
+        data = { text: "🔴 Критически слабо", bg: "#7c3aed", rec: "Канал не готов к продажам. Требуется полный пересмотр стратегии и упаковки объектов недвижимости." };
+    } else if(score <= 85) {
+        data = { text: "🟠 Нужны доработки", bg: "#9333ea", rec: "База есть, но экспертность не раскрыта. Клиенты могут 'отваливаться' из-за отсутствия доверия и сложной навигации." };
+    } else if(score <= 110) {
+        data = { text: "🟡 Хороший уровень", bg: "#a855f7", rec: "Канал упакован достойно. Чтобы увеличить количество сделок, добавьте больше личных смыслов и отзывов." };
+    } else if(score <= 125) {
+        data = { text: "🟢 Профессиональный аккаунт", bg: "#c084fc", rec: "Отличная упаковка! Канал полностью готов к приему холодного трафика и масштабированию." };
+    } else {
+        data = { text: "🔥 Лидер ниши", bg: "#d946ef", rec: "Ваш канал — идеальная воронка. Рекомендуется поддерживать регулярность и расширять линейку продуктов." };
+    }
+
+    badge.innerText = data.text;
+    badge.style.backgroundColor = data.bg;
+    badge.style.color = data.color;
+    recText.innerHTML = `<strong>Анализ от Елены Гумен:</strong><br>${data.rec}`;
+    
+    results.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+
+function showToast(msg) {
+    const t = document.getElementById('toast-msg');
+    t.innerText = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function copyReport() {
+    const score = document.getElementById('final-score').innerText;
+    const status = document.getElementById('badge').innerText;
+    const rec = document.getElementById('rec-box').innerText;
+    
+    const text = `📊 РЕЗУЛЬТАТ АУДИТА TG-КАНАЛА\n\n🏆 Баллы: ${score}\n💎 Статус: ${status}\n\n${rec}\n\n--- \nЭксперт: Елена Гумен`;
+    
+    const el = document.createElement('textarea');
+    el.value = text;
+    document.body.appendChild(el);
+    el.select();
+    document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast("Отчет скопирован!");
+}
+
+renderUI();
+</script>
+</body>
+</html>
